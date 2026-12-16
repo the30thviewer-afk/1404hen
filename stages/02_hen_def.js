@@ -35,8 +35,8 @@
   window.H4 = H;
 
   var URL4 = "/patches/hen_1404_v2.bin";
-  var WANT_BYTES = 574464, WANT_ENTRY = 0x5990, CH = 0x10000;
-  var WANT_SHA = "15bcd0bb546e2164e2640bcded2fa8835d4f769b5043288c9636bc7ec37210fe";
+  var WANT_BYTES = 499616, WANT_ENTRY = 0x5990, CH = 0x10000;
+  var WANT_SHA = "0fc404c5ab432fc5260c738617875e86af4d4d92f60071185484504fe0eee9aa";
 
   function L(tag, d){
     try {
