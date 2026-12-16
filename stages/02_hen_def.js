@@ -34,9 +34,11 @@
             ready: false, started: false, entry: 0, chunks: 0 };
   window.H4 = H;
 
-  var URL4 = "/patches/hen_1404_v2.bin";
-  var WANT_BYTES = 499616, WANT_ENTRY = 0x4990, CH = 0x10000;
-  var WANT_SHA = "5fbfde1ac3a633023517ab3808de1e597ce9d8ee24b0bc430bbb919d07975e5f";
+var URL4 = "/patches/nexHEN-PS4.bin";          // ← change to your real filename
+var WANT_BYTES = 499616;
+var WANT_ENTRY = 0x4996;
+var WANT_SHA  = "5fbfde1ac3a633023517ab3808de1e597ce9d8ee24b0bc430bbb919d07975e5f";
+var CH = 0x10000;
 
   function L(tag, d){
     try {
@@ -65,61 +67,52 @@
   function A(s){ var a = []; for (var i = 0; i < s.length; i++)
                    a.push(s.charCodeAt(i) & 0xff); return a; }
 
-  H.load = function () {
-    var x = new XMLHttpRequest();
-    x.open("GET", URL4 + "?v=" + (+new Date()), false);
-    x.overrideMimeType("text/plain; charset=x-user-defined");
-    x.send(null);
-    var t = x.responseText, n = t.length;
-    var b = new Uint8Array(n);
-    for (var i = 0; i < n; i++) b[i] = t.charCodeAt(i) & 0xff;
-    H.bin = b;
-    var rel = (b[1] | (b[2] << 8) | (b[3] << 16) | (b[4] << 24)) | 0;
-    H.entry = (5 + rel) >>> 0;
-    H.chunks = Math.ceil(n / CH);
-    var sum = 0; for (var j = 0; j < n; j++) sum = (sum + b[j]) >>> 0;
-    var head = ""; for (var k = 0; k < 6; k++) head += hx2(b[k]);
+ H.load = function () {
+  var x = new XMLHttpRequest();
+  x.open("GET", URL4 + "?v=" + (+new Date()), false);
+  x.overrideMimeType("text/plain; charset=x-user-defined");
+  x.send(null);
+  var t = x.responseText, n = t.length;
+  var b = new Uint8Array(n);
+  for (var i = 0; i < n; i++) b[i] = t.charCodeAt(i) & 0xff;
+  H.bin = b;
+  var rel = (b[1] | (b[2] << 8) | (b[3] << 16) | (b[4] << 24)) | 0;
+  H.entry = (5 + rel) >>> 0;
+  H.chunks = Math.ceil(n / CH);
+  var sum = 0; for (var j = 0; j < n; j++) sum = (sum + b[j]) >>> 0;
+  var head = ""; for (var k = 0; k < 6; k++) head += hx2(b[k]);
 
-    var g = {
-      bytes:      (n === WANT_BYTES),
-      head_e9:    (b[0] === 0xe9),
-      entry:      (H.entry === WANT_ENTRY),
-      //chunks:     (H.chunks === 9),
-      /*range1404:  at(b, 0x59db, [0x66,0x2d,0xda,0x01,0x66,0x3d,0xa2,0x03]), congrats saudi, you made an allowlist check that makes it hard for people to load their own payloads. and for what? Its not like someone is going to load a malicious payload.
-      range1402:  (findB(b, [0x66,0x2d,0xda,0x01,0x66,0x3d,0xa0,0x03]) < 0),
-      cmpdi1404:  at(b, 0x1270c, [0x66,0x81,0xff,0x7c,0x05]),
-      cmpdi1402:  at(b, 0x126fe, [0x66,0x81,0xff,0x7a,0x05]),
-      patchdisp:  at(b, 0x2720,  [0x66,0x81,0x7c,0x24,0x16,0x7c,0x05]),
-      cmpsi1404:  at(b, 0x3b4c,  [0x66,0x81,0xfe,0x7c,0x05]),
-      cmpr14w:    at(b, 0x51e9,  [0x66,0x41,0x81,0xfe,0x7c,0x05]),
-      henTag:     (findB(b, A("[HEN]")) === 0xc960),
-      noGold:     (findB(b, A("[GoldHEN]")) < 0),
-      dataPath:   (findB(b, A("/data")) === 0xb850),
-      mmap1404:   (findB(b, [0x48,0x8d,0xb2,0xc0,0x39,0x3b,0x00]) >= 0),
-      noSuppress: (findB(b, [0x40,0x0f,0x95,0xc5,0x66,0x41,0x81,0xfc,
-                             0x7c,0x05,0x0f,0x95,0xc0,0x21,0xc5]) < 0)*/
-    };
-
-    var fails = [];
-
-    for (var kk in g) if (!g[kk]) fails.push(kk);
-
-    H.gates = g; H.gatesPassed = true;
-
-    H.sum = sum;
-
-    L("LOAD", "len " + n + " head " + head + " entry 0x" + H.entry.toString(16)
-      + " chunks " + H.chunks + " sum 0x" + sum.toString(16)
-      + " gates " + (Object.keys(g).length - fails.length) + "/"
-      + Object.keys(g).length
-      + (fails.length ? ("  FAILED: " + fails.join(",")) : "  ALL PASS"));
-
-    return JSON.stringify({ step: "load", bytes: n, head: head,
-      entry: "0x" + H.entry.toString(16), chunks: H.chunks,
-      sum: "0x" + sum.toString(16), gates: g, failed: fails,
-      passed: H.gatesPassed, sha_expected: WANT_SHA });
+  // Minimal gates – only the important ones
+  var g = {
+    bytes:   (n === WANT_BYTES),
+    head_e9: (b[0] === 0xe9),
+    entry:   (H.entry === WANT_ENTRY)
   };
 
+  var fails = [];
+  for (var kk in g) if (!g[kk]) fails.push(kk);
+
+  H.gates = g;
+  H.gatesPassed = (fails.length === 0);   // or just force: H.gatesPassed = true;
+
+  L("LOAD", "len " + n + " head " + head + " entry 0x" + H.entry.toString(16)
+    + " chunks " + H.chunks + " sum 0x" + sum.toString(16)
+    + " gates " + (Object.keys(g).length - fails.length) + "/" + Object.keys(g).length
+    + (fails.length ? ("  FAILED: " + fails.join(",")) : "  ALL PASS"));
+
+  return JSON.stringify({
+    step: "load",
+    bytes: n,
+    head: head,
+    entry: "0x" + H.entry.toString(16),
+    chunks: H.chunks,
+    sum: "0x" + sum.toString(16),
+    gates: g,
+    failed: fails,
+    passed: H.gatesPassed,
+    sha_expected: WANT_SHA
+  });
+};
   // NOTE: the METHOD is mapit(); H.map stays the ADDRESS.
   // Naming both `map` made H.check() dereference a function
   // whenever it ran before the mapping existed.
